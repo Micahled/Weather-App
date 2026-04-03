@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+  <title>Weather App</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+</head>
+
+<body class="bg-primary-subtle">
+
+  <div class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+    <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+
+      <div class="card border-0 shadow-lg rounded-5 overflow-hidden bg-white">
+        <div class="card-body p-0">
+
+          <div class="bg-info bg-gradient text-white p-4 p-md-5">
+            <div class="text-center mb-4">
+              <div class="fs-1 mb-2">
+                <i class="bi bi-cloud-sun-fill"></i>
+              </div>
+              <h1 class="fw-bold mb-1">Weather</h1>
+              <p class="mb-0 opacity-75">Current weather and 5-day forecast</p>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-12 col-md-8">
+                <div class="input-group input-group-lg">
+                  <span class="input-group-text border-0 bg-white">
+                    <i class="bi bi-search text-secondary"></i>
+                  </span>
+                  <input
+                    id="cityInput"
+                    type="text"
+                    class="form-control border-0"
+                    placeholder="Search city"
+                  >
+                </div>
+              </div>
+
+              <div class="col-6 col-md-2 d-grid">
+                <button id="searchBtn" class="btn btn-light btn-lg fw-semibold text-primary" onclick="getWeather()">
+                  Search
+                </button>
+              </div>
+
+              <div class="col-6 col-md-2 d-grid">
+                <button id="locationBtn" class="btn btn-outline-light btn-lg fw-semibold" onclick="getWeatherByLocation()">
+                  <i class="bi bi-crosshair"></i>
+                </button>
+              </div>
+        
+              <div class="text-center mt-3">
+                <button class="btn btn-outline-primary" onclick="showInstallInstructions()">
+                    <i class="bi bi-phone"></i> Add to Home Screen
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 p-md-5 bg-body-tertiary">
+            <div id="messageBox" class="mb-3"></div>
+
+            <div id="loadingBox" class="text-center py-5 d-none">
+              <div class="spinner-border text-info" role="status"></div>
+              <p class="mt-3 text-secondary mb-0">Loading weather...</p>
+            </div>
+
+            <div id="weatherResult" class="d-none">
+
+              <div class="card border-0 shadow-sm rounded-5 mb-4 bg-white">
+                <div class="card-body p-4 p-md-5">
+
+                  <div class="text-center">
+                    <h2 id="cityName" class="fw-bold mb-1">City Name</h2>
+                    <p id="conditionText" class="text-secondary mb-3">Condition</p>
+
+                    <div id="mainIconWrapper" class="display-1 text-warning mb-2">
+                      <i id="weatherIcon" class="bi bi-sun-fill"></i>
+                    </div>
+
+                    <div id="tempValue" class="display-2 fw-semibold mb-1">--°</div>
+                    <div id="highLowValue" class="text-secondary fs-5 mb-4">H: --°  L: --°</div>
+                  </div>
+
+                  <div class="row g-3">
+                    <div class="col-6">
+                      <div class="card border-0 rounded-4 bg-info-subtle h-100">
+                        <div class="card-body text-center py-4">
+                          <div class="small text-secondary mb-2">
+                            <i class="bi bi-droplet-fill text-primary me-1"></i> Humidity
+                          </div>
+                          <div id="humidityValue" class="fw-bold fs-4">--%</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="col-6">
+                      <div class="card border-0 rounded-4 bg-light h-100">
+                        <div class="card-body text-center py-4">
+                          <div class="small text-secondary mb-2">
+                            <i class="bi bi-wind me-1"></i> Wind
+                          </div>
+                          <div id="windValue" class="fw-bold fs-4">-- mph</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h5 fw-bold mb-0">5-Day Forecast</h3>
+                <span class="badge rounded-pill text-bg-info px-3 py-2">Live</span>
+              </div>
+
+              <div id="forecast" class="row g-3"></div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+// function for icons 
+// uses code from API and converts into Bootstrap
+
+function getWeatherIconClass(code) {
+  if (code === 0) return "bi bi-sun-fill"
+  if (code === 1) return "bi bi-brightness-high-fill"
+  if (code === 2) return "bi bi-cloud-sun-fill"
+  if (code === 3) return "bi bi-cloud-fill"
+  if ([45, 48].includes(code)) return "bi bi-cloud-fog-fill"
+  if ([51, 53, 55].includes(code)) return "bi bi-cloud-drizzle-fill"
+  if ([61, 63, 65, 80, 81, 82].includes(code)) return "bi bi-cloud-rain-fill"
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "bi bi-snow"
+  if ([95, 96, 99].includes(code)) return "bi bi-cloud-lightning-rain-fill"
+  return "bi bi-question-circle-fill"
+}
+// add color to the icons
+function getWeatherIconColor(code) {
+  if (code === 0) return "text-warning"
+  if ([1, 2].includes(code)) return "text-info"
+  if ([3, 45, 48].includes(code)) return "text-secondary"
+  if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return "text-primary"
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "text-info"
+  if ([95, 96, 99].includes(code)) return "text-danger"
+  return "text-dark"
+}
+// function for the weather conditions
+// converts code into readable text
+function getWeatherConditionText(code) {
+  if (code === 0) return "Clear sky"
+  if (code === 1) return "Mainly clear"
+  if (code === 2) return "Partly cloudy"
+  if (code === 3) return "Overcast"
+  if ([45, 48].includes(code)) return "Foggy"
+  if ([51, 53, 55].includes(code)) return "Drizzle"
+  if ([61, 63, 65, 80, 81, 82].includes(code)) return "Rain"
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return "Snow"
+  if ([95, 96, 99].includes(code)) return "Thunderstorm"
+  return "Unknown"
+}
+// function for date 
+function formatDay(date) {
+  return new Date(date).toLocaleDateString([], {
+    weekday: "short"
+  })
+}
+// display error messages
+function showMessage(text, type = "danger") {
+  document.getElementById("messageBox").innerHTML = `
+    <div class="alert alert-${type} rounded-4 mb-0" role="alert">
+      ${text}
+    </div>
+  `
+}
+
+// clear messages from screen
+function clearMessage() {
+  document.getElementById("messageBox").innerHTML = ""
+}
+
+// loading function
+function setLoading(isLoading) {
+  const loadingBox = document.getElementById("loadingBox")
+  const searchBtn = document.getElementById("searchBtn")
+  const locationBtn = document.getElementById("locationBtn")
+
+  if (isLoading) {
+    loadingBox.classList.remove("d-none")
+    searchBtn.disabled = true
+    locationBtn.disabled = true
+    searchBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Loading`
+  } else {
+    loadingBox.classList.add("d-none")
+    searchBtn.disabled = false
+    locationBtn.disabled = false
+    searchBtn.innerHTML = `Search`
+  }
+}
+
+// add to homescreen button
+function showInstallInstructions() {
+  alert(
+    "To install this app:\n\n" +
+    "iPhone:\nTap Share → 'Add to Home Screen'\n\n" +
+    "Android:\nTap menu (3 dots) → 'Add to Home Screen'"
+  );
+}
+function renderWeather(data, cityLabel) {
+  const currentCode = data.current.weather_code;
+
+// shows hidden section on webpage
+  document.getElementById("weatherResult").classList.remove("d-none")
+//set city name from user input
+  document.getElementById("cityName").innerText = cityLabel
+
+  const mainIcon = document.getElementById("weatherIcon")
+  const mainIconWrapper = document.getElementById("mainIconWrapper")
+
+  // call function
+  mainIcon.className = getWeatherIconClass(currentCode)
+  mainIconWrapper.className = `display-1 mb-2 ${getWeatherIconColor(currentCode)}`
+
+  document.getElementById("tempValue").innerText = `${data.current.temperature_2m}°F`
+  document.getElementById("conditionText").innerText = getWeatherConditionText(currentCode)
+  document.getElementById("highLowValue").innerText = `H: ${data.daily.temperature_2m_max[0]}°  L: ${data.daily.temperature_2m_min[0]}°`
+  document.getElementById("humidityValue").innerText = `${data.current.relative_humidity_2m}%`
+  document.getElementById("windValue").innerText = `${data.current.wind_speed_10m} mph`
+
+  let forecastHTML = ""
+
+  // use loop for 5 days of week
+  for (let i = 0; i < 5; i++) {
+    const code = data.daily.weather_code[i]
+    const iconClass = getWeatherIconClass(code)
+    const iconColor = getWeatherIconColor(code)
+    const condition = getWeatherConditionText(code)
+
+    forecastHTML += `
+      <div class="col-6 col-md-4 col-lg">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+          <div class="card-body text-center py-4">
+            <div class="fw-semibold mb-2">${formatDay(data.daily.time[i])}</div>
+            <div class="fs-1 ${iconColor} mb-2">
+              <i class="${iconClass}"></i>
+            </div>
+            <div class="fw-bold fs-5">${data.daily.temperature_2m_max[i]}°</div>
+            <div class="text-secondary">${data.daily.temperature_2m_min[i]}°</div>
+            <div class="small text-secondary mt-2">${condition}</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById("forecast").innerHTML = forecastHTML
+}
+
+async function fetchWeather(latitude, longitude, cityLabel) {
+  // fetch weather data from API key
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_days=5`)
+
+  const data = await res.json()
+  renderWeather(data, cityLabel)
+}
+
+// function for city search
+async function getWeather() {
+  const city = document.getElementById("cityInput").value.trim()
+
+  clearMessage()
+
+  if (!city) {
+    showMessage("Please enter a city name.")
+    return;
+  }
+
+  setLoading(true)
+
+  try {
+    const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}`)
+    const geoData = await geoRes.json()
+
+    if (!geoData.results || geoData.results.length === 0) {
+      showMessage("City not found. Try another search.")
+      document.getElementById("weatherResult").classList.add("d-none")
+      return;
+    }
+
+    const { latitude, longitude, name, country } = geoData.results[0]
+    await fetchWeather(latitude, longitude, `${name}, ${country}`)
+
+  } catch (err) {
+    console.error(err);
+    showMessage("Something went wrong while loading the weather.")
+    document.getElementById("weatherResult").classList.add("d-none")
+  } finally {
+    setLoading(false)
+  }
+}
+// function for current location
+function getWeatherByLocation() {
+  clearMessage()
+// error message for invalid location
+  if (!navigator.geolocation) {
+    showMessage("Geolocation is not supported by your browser.")
+    return
+  }
+
+  setLoading(true)
+
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      try {
+        const latitude = position.coords.latitude
+        const longitude = position.coords.longitude
+
+        await fetchWeather(latitude, longitude, "Your Location")
+      } catch (err) {
+        console.error(err)
+        showMessage("Could not load weather for your location.")
+        document.getElementById("weatherResult").classList.add("d-none")
+      } finally {
+        setLoading(false)
+      }
+    },
+    (error) => {
+      setLoading(false);
+
+      if (error.code === 1) {
+        showMessage("Location access was denied.")
+      } else if (error.code === 2) {
+        showMessage("Your location could not be found.")
+      } else {
+        showMessage("Unable to get your location.")
+      }
+    }
+  )
+}
+
+document.getElementById("cityInput").addEventListener("keypress", function(event) {
+  if (event.key === "Enter") {
+    getWeather()
+  }
+})
+</script>
+
+</body>
+</html>
